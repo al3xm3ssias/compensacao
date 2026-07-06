@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculadora de Compensação de Horas — OS 04/2024, § 6º</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #f1f0ea;
+    --surface: #ffffff;
+    --surface-2: #fbfaf6;
+    --ink: #1e2a32;
+    --ink-muted: #5b6b74;
+    --ink-faint: #8a969d;
+    --accent-gold: #a8792e;
+    --accent-gold-soft: #a8792e1a;
+    --accent-teal: #2f6e62;
+    --accent-teal-soft: #2f6e621a;
+    --line: #d8d4c8;
+    --line-strong: #c3bfae;
+    --shadow: 0 1px 2px rgba(30,42,50,.04), 0 8px 24px rgba(30,42,50,.06);
+    --radius: 14px;
+    --stamp-ink: #2f6e62;
+  }
+  [data-theme="dark"]{
+    --bg: #14191c;
+    --surface: #1d2327;
+    --surface-2: #20272b;
+    --ink: #e8e4d9;
+    --ink-muted: #9aa3a8;
+    --ink-faint: #6d777c;
+    --accent-gold: #c99a4a;
+    --accent-gold-soft: #c99a4a26;
+    --accent-teal: #4c9385;
+    --accent-teal-soft: #4c938526;
+    --line: #303840;
+    --line-strong: #3c4650;
+    --shadow: 0 1px 2px rgba(0,0,0,.2), 0 12px 28px rgba(0,0,0,.35);
+    --stamp-ink: #4c9385;
+  }
+
+  *{ box-sizing: border-box; }
+  html{ color-scheme: light; }
+  html[data-theme="dark"]{ color-scheme: dark; }
+
+  body{
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'IBM Plex Sans', sans-serif;
+    transition: background .35s ease, color .35s ease;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page{
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 40px 24px 64px;
+  }
+
+  /* ---------- Header ---------- */
+  header.top{
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 40px;
+    animation: rise .6s ease both;
+  }
+  .eyebrow{
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12.5px;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--accent-gold);
+    margin: 0 0 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .eyebrow::before{
+    content: "";
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--accent-gold);
+    display: inline-block;
+  }
+  h1{
+    font-family: 'Spectral', serif;
+    font-weight: 600;
+    font-size: clamp(28px, 4vw, 38px);
+    line-height: 1.15;
+    margin: 0 0 10px;
+    letter-spacing: -.01em;
+  }
+  .subtitle{
+    color: var(--ink-muted);
+    font-size: 15px;
+    max-width: 52ch;
+    margin: 0;
+  }
+
+  .theme-toggle{
+    flex-shrink: 0;
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: var(--shadow);
+    transition: transform .2s ease, border-color .2s ease;
+  }
+  .theme-toggle:hover{ transform: translateY(-2px); border-color: var(--accent-gold); }
+  .theme-toggle:focus-visible{ outline: 2px solid var(--accent-gold); outline-offset: 2px; }
+  .theme-toggle svg{ width: 20px; height: 20px; }
+  .icon-moon{ display: none; }
+  [data-theme="dark"] .icon-sun{ display: none; }
+  [data-theme="dark"] .icon-moon{ display: block; }
+
+  /* ---------- Layout ---------- */
+  .layout{
+    display: grid;
+    grid-template-columns: minmax(0, 0.82fr) minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+  }
+  @media (max-width: 860px){
+    .layout{ grid-template-columns: 1fr; }
+  }
+
+  .card{
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 28px;
+    animation: rise .6s ease both;
+    animation-delay: .05s;
+  }
+
+  /* ---------- Reference (documento) card ---------- */
+  .doc-card{ position: relative; overflow: hidden; }
+  .doc-card::before{
+    content: "";
+    position: absolute;
+    top: 0; left: 0;
+    width: 4px; height: 100%;
+    background: linear-gradient(180deg, var(--accent-gold), var(--accent-teal));
+  }
+  .doc-card h2{
+    font-family: 'Spectral', serif;
+    font-size: 19px;
+    font-weight: 600;
+    margin: 0 0 4px;
+  }
+  .doc-ref{
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--ink-faint);
+    margin: 0 0 18px;
+    letter-spacing: .02em;
+  }
+  .doc-text{
+    font-family: 'Spectral', serif;
+    font-size: 15.5px;
+    line-height: 1.75;
+    color: var(--ink);
+    margin: 0;
+  }
+  .ratio-chip{
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 1px 7px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+  .chip-50{ background: var(--surface-2); color: var(--ink-muted); border: 1px solid var(--line-strong); }
+  .chip-75{ background: var(--accent-gold-soft); color: var(--accent-gold); }
+  .chip-100{ background: var(--accent-teal-soft); color: var(--accent-teal); }
+
+  .doc-legend{
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px dashed var(--line-strong);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .legend-row{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13.5px;
+    color: var(--ink-muted);
+  }
+  .legend-row strong{ color: var(--ink); font-weight: 500; }
+
+  /* ---------- Calculator card ---------- */
+  .calc-card h2{
+    font-family: 'Spectral', serif;
+    font-size: 19px;
+    font-weight: 600;
+    margin: 0 0 20px;
+  }
+  .field-group{
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin-bottom: 14px;
+    background: var(--surface-2);
+    transition: border-color .2s ease;
+  }
+  .field-group:focus-within{ border-color: var(--accent-gold); }
+  .field-head{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .field-title{
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .field-sub{
+    font-size: 12px;
+    color: var(--ink-faint);
+    margin-top: 2px;
+  }
+  .field-inputs{
+    display: flex;
+    gap: 10px;
+  }
+  .input-wrap{ flex: 1; position: relative; }
+  .input-wrap label{
+    position: absolute;
+    top: -8px; left: 10px;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    background: var(--surface-2);
+    padding: 0 5px;
+    color: var(--ink-faint);
+  }
+  .input-wrap input{
+    width: 100%;
+    padding: 10px 12px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 15px;
+    border-radius: 8px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .input-wrap input:focus-visible{
+    outline: 2px solid var(--accent-gold);
+    outline-offset: 1px;
+  }
+  .input-wrap input::-webkit-outer-spin-button,
+  .input-wrap input::-webkit-inner-spin-button{ opacity: .5; }
+
+  .actions{
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+  }
+  button.btn{
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 14.5px;
+    font-weight: 600;
+    padding: 12px 20px;
+    border-radius: 9px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: transform .15s ease, box-shadow .15s ease, background .2s ease;
+  }
+  .btn-primary{
+    background: var(--accent-gold);
+    color: #fff;
+    flex: 1;
+  }
+  .btn-primary:hover{ transform: translateY(-1px); box-shadow: 0 6px 16px var(--accent-gold-soft); }
+  .btn-ghost{
+    background: transparent;
+    color: var(--ink-muted);
+    border-color: var(--line-strong);
+  }
+  .btn-ghost:hover{ border-color: var(--ink-muted); color: var(--ink); }
+  button.btn:focus-visible{ outline: 2px solid var(--accent-gold); outline-offset: 2px; }
+
+  /* ---------- Result ---------- */
+  .result{
+    margin-top: 24px;
+    padding-top: 22px;
+    border-top: 1px solid var(--line);
+    display: none;
+  }
+  .result.is-visible{ display: block; }
+  .result-row{
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 7px 0;
+    font-size: 13.5px;
+    color: var(--ink-muted);
+  }
+  .result-row span:last-child{
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .result-total{
+    position: relative;
+    margin-top: 14px;
+    padding: 22px 20px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    overflow: visible;
+  }
+  .result-total .label{
+    font-family: 'Spectral', serif;
+    font-size: 14px;
+    color: var(--ink-muted);
+  }
+  .result-total .value{
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--stamp-ink);
+  }
+
+  .stamp{
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    width: 84px; height: 84px;
+    transform: translateY(-50%) rotate(-14deg) scale(0);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .stamp.pop{
+    animation: stampIn .55s cubic-bezier(.2,1.4,.4,1) forwards;
+  }
+  .stamp circle, .stamp path, .stamp text{
+    stroke: var(--stamp-ink);
+    fill: none;
+  }
+  .stamp text{
+    fill: var(--stamp-ink);
+    stroke: none;
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 600;
+  }
+
+  footer.note{
+    margin-top: 28px;
+    font-size: 12.5px;
+    color: var(--ink-faint);
+    text-align: center;
+    line-height: 1.6;
+  }
+
+  @keyframes rise{
+    from{ opacity: 0; transform: translateY(10px); }
+    to{ opacity: 1; transform: translateY(0); }
+  }
+  @keyframes stampIn{
+    0%{ transform: translateY(-50%) rotate(-22deg) scale(0); opacity: 0; }
+    60%{ transform: translateY(-50%) rotate(-10deg) scale(1.12); opacity: 1; }
+    100%{ transform: translateY(-50%) rotate(-14deg) scale(1); opacity: 1; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation: none !important; transition: none !important; }
+  }
+
+  @media (max-width: 520px){
+    .field-inputs{ flex-direction: row; }
+    .result-total{ flex-direction: column; align-items: flex-start; gap: 10px; }
+    .stamp{ position: static; transform: none; opacity: 1; margin-top: 8px; }
+    .stamp.pop{ animation: none; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="top">
+    <div>
+      <p class="eyebrow">Ordem de Serviço nº 04/2024 · § 6º</p>
+      <h1>Calculadora de Compensação de Horas</h1>
+      <p class="subtitle">Converte horas extras excedentes em horas compensadas, seguindo as proporções fixadas no Parágrafo Sexto.</p>
+    </div>
+    <button class="theme-toggle" id="themeToggle" aria-label="Alternar entre tema claro e escuro">
+      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M4.6 4.6l1.7 1.7M17.7 17.7l1.7 1.7M2.5 12h2.4M19.1 12h2.4M4.6 19.4l1.7-1.7M17.7 6.3l1.7-1.7"/></svg>
+      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.8 6.8 0 0 0 10.5 10.5Z"/></svg>
+    </button>
+  </header>
+
+  <div class="layout">
+
+    <!-- Reference document card -->
+    <section class="card doc-card">
+      <h2>Parágrafo Sexto</h2>
+      <p class="doc-ref">Regra de compensação de sobrejornada</p>
+      <p class="doc-text">
+        As horas executadas em sobrejornada de segunda a sábado como horas extras
+        <span class="ratio-chip chip-50">50%</span>
+        serão compensadas na proporção de 01 (uma) hora excedente para 01 (uma) hora compensada;
+        as de <span class="ratio-chip chip-75">75%</span>
+        serão compensadas na proporção de 01 (uma) hora excedente para 1,5 (uma e meia) hora compensada;
+        e as trabalhadas aos domingos e feriados como horas extras
+        <span class="ratio-chip chip-100">100%</span>
+        serão compensadas na proporção de 01 (uma) hora excedente para 02 (duas) horas compensadas.
+      </p>
+
+      <div class="doc-legend">
+        <div class="legend-row"><span>Seg–sáb · 50%</span><strong>1h → 1h</strong></div>
+        <div class="legend-row"><span>Seg–sáb · 75%</span><strong>1h → 1h30</strong></div>
+        <div class="legend-row"><span>Dom/feriado · 100%</span><strong>1h → 2h</strong></div>
+      </div>
+    </section>
+
+    <!-- Calculator card -->
+    <section class="card calc-card">
+      <h2>Horas excedentes trabalhadas</h2>
+
+      <div class="field-group">
+        <div class="field-head">
+          <div>
+            <div class="field-title">Segunda a sábado</div>
+            <div class="field-sub">Horas extras 50%</div>
+          </div>
+          <span class="ratio-chip chip-50">1 : 1</span>
+        </div>
+        <div class="field-inputs">
+          <div class="input-wrap">
+            <label for="h50">Horas</label>
+            <input type="number" id="h50" min="0" step="1" value="0" inputmode="numeric">
+          </div>
+          <div class="input-wrap">
+            <label for="m50">Minutos</label>
+            <input type="number" id="m50" min="0" max="59" step="1" value="0" inputmode="numeric">
+          </div>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <div class="field-head">
+          <div>
+            <div class="field-title">Segunda a sábado</div>
+            <div class="field-sub">Horas extras 75%</div>
+          </div>
+          <span class="ratio-chip chip-75">1 : 1,5</span>
+        </div>
+        <div class="field-inputs">
+          <div class="input-wrap">
+            <label for="h75">Horas</label>
+            <input type="number" id="h75" min="0" step="1" value="0" inputmode="numeric">
+          </div>
+          <div class="input-wrap">
+            <label for="m75">Minutos</label>
+            <input type="number" id="m75" min="0" max="59" step="1" value="0" inputmode="numeric">
+          </div>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <div class="field-head">
+          <div>
+            <div class="field-title">Domingos e feriados</div>
+            <div class="field-sub">Horas extras 100%</div>
+          </div>
+          <span class="ratio-chip chip-100">1 : 2</span>
+        </div>
+        <div class="field-inputs">
+          <div class="input-wrap">
+            <label for="h100">Horas</label>
+            <input type="number" id="h100" min="0" step="1" value="0" inputmode="numeric">
+          </div>
+          <div class="input-wrap">
+            <label for="m100">Minutos</label>
+            <input type="number" id="m100" min="0" max="59" step="1" value="0" inputmode="numeric">
+          </div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-primary" id="calcBtn">Calcular compensação</button>
+        <button class="btn btn-ghost" id="clearBtn">Limpar</button>
+      </div>
+
+      <div class="result" id="result" aria-live="polite">
+        <div class="result-row"><span>Seg–sáb · 50% (1h → 1h)</span><span id="out50">0h 00min</span></div>
+        <div class="result-row"><span>Seg–sáb · 75% (1h → 1h30)</span><span id="out75">0h 00min</span></div>
+        <div class="result-row"><span>Dom/feriado · 100% (1h → 2h)</span><span id="out100">0h 00min</span></div>
+
+        <div class="result-total">
+          <div>
+            <div class="label">Total a compensar</div>
+            <div class="value" id="outTotal">0h 00min</div>
+          </div>
+          <svg class="stamp" id="stamp" viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="44" stroke-width="2"/>
+            <circle cx="50" cy="50" r="36" stroke-width="1.2"/>
+            <path id="arcTop" d="M 15 50 A 35 35 0 0 1 85 50" stroke-width="0"/>
+            <text font-size="8.5" letter-spacing="1.5">
+              <textPath href="#arcTop" startOffset="50%" text-anchor="middle">COMPENSADO</textPath>
+            </text>
+            <text x="50" y="62" font-size="13" text-anchor="middle">§6º</text>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <footer class="note">
+    Ferramenta interna de apoio ao cálculo, com base no § 6º da Ordem de Serviço nº 04/2024.<br>
+    Em caso de divergência, prevalece o texto oficial e a orientação do setor de Recursos Humanos.
+  </footer>
+
+</div>
+
+<script>
+  // Theme: start from system preference, toggle in-memory (no storage)
+  const root = document.documentElement;
+  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  root.setAttribute('data-theme', prefersDark ? 'dark' : 'light');
+
+  document.getElementById('themeToggle').addEventListener('click', () => {
+    const current = root.getAttribute('data-theme');
+    root.setAttribute('data-theme', current === 'dark' ? 'light' : 'dark');
+  });
+
+  // Calculation
+  const ids = ['h50','m50','h75','m75','h100','m100'];
+  const els = Object.fromEntries(ids.map(id => [id, document.getElementById(id)]));
+
+  function toDecimalHours(hEl, mEl){
+    const h = Math.max(0, parseInt(hEl.value, 10) || 0);
+    const m = Math.max(0, Math.min(59, parseInt(mEl.value, 10) || 0));
+    return h + m / 60;
+  }
+
+  function formatHM(decimalHours){
+    const totalMinutes = Math.round(decimalHours * 60);
+    const h = Math.floor(totalMinutes / 60);
+    const m = totalMinutes % 60;
+    return `${h}h ${String(m).padStart(2,'0')}min`;
+  }
+
+  const resultBox = document.getElementById('result');
+  const stamp = document.getElementById('stamp');
+
+  function calculate(){
+    const exc50 = toDecimalHours(els.h50, els.m50);
+    const exc75 = toDecimalHours(els.h75, els.m75);
+    const exc100 = toDecimalHours(els.h100, els.m100);
+
+    const comp50 = exc50 * 1;
+    const comp75 = exc75 * 1.5;
+    const comp100 = exc100 * 2;
+    const total = comp50 + comp75 + comp100;
+
+    document.getElementById('out50').textContent = formatHM(comp50);
+    document.getElementById('out75').textContent = formatHM(comp75);
+    document.getElementById('out100').textContent = formatHM(comp100);
+    document.getElementById('outTotal').textContent = formatHM(total);
+
+    resultBox.classList.add('is-visible');
+    stamp.classList.remove('pop');
+    void stamp.offsetWidth; // restart animation
+    stamp.classList.add('pop');
+  }
+
+  document.getElementById('calcBtn').addEventListener('click', calculate);
+
+  document.getElementById('clearBtn').addEventListener('click', () => {
+    ids.forEach(id => { els[id].value = 0; });
+    resultBox.classList.remove('is-visible');
+    stamp.classList.remove('pop');
+  });
+
+  ids.forEach(id => {
+    els[id].addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') calculate();
+    });
+  });
+</script>
+</body>
+</html>
