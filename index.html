@@ -400,7 +400,7 @@
     <div>
       <p class="eyebrow">Ordem de Serviço nº 04/2024 · § 6º</p>
       <h1>Calculadora de Compensação de Horas</h1>
-      <p class="subtitle">Converte horas extras excedentes em horas compensadas, seguindo as proporções fixadas no Parágrafo Sexto.</p>
+      <p class="subtitle">Converte horas extras excedentes em horas compensadas: as duas primeiras horas do dia na proporção 1:1, as demais a partir da 3ª hora na proporção 1:1,5, e domingos/feriados em dobro.</p>
     </div>
     <button class="theme-toggle" id="themeToggle" aria-label="Alternar entre tema claro e escuro">
       <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.4M12 19.1v2.4M4.6 4.6l1.7 1.7M17.7 17.7l1.7 1.7M2.5 12h2.4M19.1 12h2.4M4.6 19.4l1.7-1.7M17.7 6.3l1.7-1.7"/></svg>
@@ -415,21 +415,25 @@
       <h2>Parágrafo Sexto</h2>
       <p class="doc-ref">Regra de compensação de sobrejornada</p>
       <p class="doc-text">
-        As horas executadas em sobrejornada de segunda a sábado como horas extras
-        <span class="ratio-chip chip-50">50%</span>
-        serão compensadas na proporção de 01 (uma) hora excedente para 01 (uma) hora compensada;
-        as de <span class="ratio-chip chip-75">75%</span>
-        serão compensadas na proporção de 01 (uma) hora excedente para 1,5 (uma e meia) hora compensada;
-        e as trabalhadas aos domingos e feriados como horas extras
-        <span class="ratio-chip chip-100">100%</span>
+        As horas executadas em sobrejornada de segunda a sábado serão compensadas assim: até a
+        <span class="ratio-chip chip-50">1ª e 2ª hora</span>
+        excedentes no mesmo dia, a proporção é de 01 (uma) hora excedente para 01 (uma) hora compensada.
+        A partir da <span class="ratio-chip chip-75">3ª hora</span>
+        realizada no mesmo dia, cada hora excedente será compensada na proporção de 01 (uma) hora excedente para 1,5 (uma e meia) hora compensada.
+        Já as horas trabalhadas aos
+        <span class="ratio-chip chip-100">domingos e feriados</span>
         serão compensadas na proporção de 01 (uma) hora excedente para 02 (duas) horas compensadas.
       </p>
 
       <div class="doc-legend">
-        <div class="legend-row"><span>Seg–sáb · 50%</span><strong>1h → 1h</strong></div>
-        <div class="legend-row"><span>Seg–sáb · 75%</span><strong>1h → 1h30</strong></div>
-        <div class="legend-row"><span>Dom/feriado · 100%</span><strong>1h → 2h</strong></div>
+        <div class="legend-row"><span>1ª e 2ª hora (seg–sáb)</span><strong>1h → 1h</strong></div>
+        <div class="legend-row"><span>A partir da 3ª hora (seg–sáb)</span><strong>1h → 1h30</strong></div>
+        <div class="legend-row"><span>Domingo/feriado</span><strong>1h → 2h</strong></div>
       </div>
+
+      <p style="margin-top:14px;font-size:12.5px;color:var(--ink-faint);line-height:1.6;">
+        Exemplo: 1h → 1h · 2h → 2h · 3h → 3h30 · 4h → 5h — e assim sucessivamente.
+      </p>
     </section>
 
     <!-- Calculator card -->
@@ -440,38 +444,18 @@
         <div class="field-head">
           <div>
             <div class="field-title">Segunda a sábado</div>
-            <div class="field-sub">Horas extras 50%</div>
+            <div class="field-sub">Total de horas extras no mesmo dia</div>
           </div>
-          <span class="ratio-chip chip-50">1 : 1</span>
+          <span class="ratio-chip chip-75">1:1 → 1:1,5</span>
         </div>
         <div class="field-inputs">
           <div class="input-wrap">
-            <label for="h50">Horas</label>
-            <input type="number" id="h50" min="0" step="1" value="0" inputmode="numeric">
+            <label for="hSemana">Horas</label>
+            <input type="number" id="hSemana" min="0" step="1" value="0" inputmode="numeric">
           </div>
           <div class="input-wrap">
-            <label for="m50">Minutos</label>
-            <input type="number" id="m50" min="0" max="59" step="1" value="0" inputmode="numeric">
-          </div>
-        </div>
-      </div>
-
-      <div class="field-group">
-        <div class="field-head">
-          <div>
-            <div class="field-title">Segunda a sábado</div>
-            <div class="field-sub">Horas extras 75%</div>
-          </div>
-          <span class="ratio-chip chip-75">1 : 1,5</span>
-        </div>
-        <div class="field-inputs">
-          <div class="input-wrap">
-            <label for="h75">Horas</label>
-            <input type="number" id="h75" min="0" step="1" value="0" inputmode="numeric">
-          </div>
-          <div class="input-wrap">
-            <label for="m75">Minutos</label>
-            <input type="number" id="m75" min="0" max="59" step="1" value="0" inputmode="numeric">
+            <label for="mSemana">Minutos</label>
+            <input type="number" id="mSemana" min="0" max="59" step="1" value="0" inputmode="numeric">
           </div>
         </div>
       </div>
@@ -502,9 +486,9 @@
       </div>
 
       <div class="result" id="result" aria-live="polite">
-        <div class="result-row"><span>Seg–sáb · 50% (1h → 1h)</span><span id="out50">0h 00min</span></div>
-        <div class="result-row"><span>Seg–sáb · 75% (1h → 1h30)</span><span id="out75">0h 00min</span></div>
-        <div class="result-row"><span>Dom/feriado · 100% (1h → 2h)</span><span id="out100">0h 00min</span></div>
+        <div class="result-row"><span>Seg–sáb · 1ª–2ª hora (1h → 1h)</span><span id="outTier1">0h 00min</span></div>
+        <div class="result-row"><span>Seg–sáb · a partir da 3ª hora (1h → 1h30)</span><span id="outTier2">0h 00min</span></div>
+        <div class="result-row"><span>Domingo/feriado (1h → 2h)</span><span id="out100">0h 00min</span></div>
 
         <div class="result-total">
           <div>
@@ -545,7 +529,7 @@
   });
 
   // Calculation
-  const ids = ['h50','m50','h75','m75','h100','m100'];
+  const ids = ['hSemana','mSemana','h100','m100'];
   const els = Object.fromEntries(ids.map(id => [id, document.getElementById(id)]));
 
   function toDecimalHours(hEl, mEl){
@@ -565,17 +549,22 @@
   const stamp = document.getElementById('stamp');
 
   function calculate(){
-    const exc50 = toDecimalHours(els.h50, els.m50);
-    const exc75 = toDecimalHours(els.h75, els.m75);
-    const exc100 = toDecimalHours(els.h100, els.m100);
+    const excSemana = toDecimalHours(els.hSemana, els.mSemana);
+    const excDomFeriado = toDecimalHours(els.h100, els.m100);
 
-    const comp50 = exc50 * 1;
-    const comp75 = exc75 * 1.5;
-    const comp100 = exc100 * 2;
-    const total = comp50 + comp75 + comp100;
+    // Regra progressiva do § 6º: as duas primeiras horas do dia são
+    // compensadas 1:1; a partir da 3ª hora no mesmo dia, cada hora
+    // excedente é compensada na proporção 1:1,5.
+    const horasTier1 = Math.min(excSemana, 2);
+    const horasTier2 = Math.max(excSemana - 2, 0);
 
-    document.getElementById('out50').textContent = formatHM(comp50);
-    document.getElementById('out75').textContent = formatHM(comp75);
+    const compTier1 = horasTier1 * 1;
+    const compTier2 = horasTier2 * 1.5;
+    const comp100 = excDomFeriado * 2;
+    const total = compTier1 + compTier2 + comp100;
+
+    document.getElementById('outTier1').textContent = formatHM(compTier1);
+    document.getElementById('outTier2').textContent = formatHM(compTier2);
     document.getElementById('out100').textContent = formatHM(comp100);
     document.getElementById('outTotal').textContent = formatHM(total);
 
